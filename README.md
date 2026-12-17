@@ -120,6 +120,9 @@ body...
   are treated as comments.
 - `@name = value` defines a file-level variable, usable anywhere in the
   file via `{{name}}` (including in other variable definitions).
+- Basic auth: `Authorization: Basic user:pass` or `Authorization: Basic user pass`
+  (plaintext) is sent via curl's `-u`, which does the base64 encoding. An
+  already-encoded value (no `:` or whitespace) is sent unchanged.
 
 ### Request variables
 

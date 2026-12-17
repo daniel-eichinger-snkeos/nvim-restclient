@@ -63,6 +63,10 @@ in a reusable split window.
 separated by a line starting with `###`. Lines starting with `#` or `//`
 before the request line or among headers are comments.
 
+Basic auth: `Authorization: Basic user:pass` or `Authorization: Basic user pass`
+(plaintext) is sent using curl's `-u`, which encodes the credentials. An
+already base64-encoded value (no `:` or whitespace) is sent unchanged.
+
 Query strings may continue on following lines:
 >
     GET https://example.com/comments

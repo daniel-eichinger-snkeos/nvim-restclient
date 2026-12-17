@@ -40,6 +40,30 @@ local function parse_meta(stdout_lines)
   return {}
 end
 
+--- If `header` is an `Authorization: Basic` header carrying plaintext
+--- credentials (`user:pass` or `user pass`), return them as `user:pass` for
+--- curl's `-u`. Returns nil for any other header, including already
+--- base64-encoded Basic values (no colon or whitespace).
+---@param header table `{ name, value }`
+---@return string|nil
+function M._basic_credentials(header)
+  if header.name:lower() ~= "authorization" then
+    return nil
+  end
+  local rest = header.value:match("^%s*[Bb][Aa][Ss][Ii][Cc]%s+(.-)%s*$")
+  if not rest or rest == "" then
+    return nil
+  end
+  if rest:find(":", 1, true) then
+    return rest
+  end
+  local user, pass = rest:match("^(%S+)%s+(.+)$")
+  if user then
+    return user .. ":" .. pass
+  end
+  return nil
+end
+
 local function build_args(request, headerfile, bodyfile, timeout_ms, insecure)
   local args = {
     "-sS",
@@ -61,8 +85,14 @@ local function build_args(request, headerfile, bodyfile, timeout_ms, insecure)
   end
 
   for _, header in ipairs(request.headers) do
-    table.insert(args, "-H")
-    table.insert(args, string.format("%s: %s", header.name, header.value))
+    local credentials = M._basic_credentials(header)
+    if credentials then
+      table.insert(args, "-u")
+      table.insert(args, credentials)
+    else
+      table.insert(args, "-H")
+      table.insert(args, string.format("%s: %s", header.name, header.value))
+    end
   end
 
   if request.body and request.body ~= "" then
@@ -73,6 +103,8 @@ local function build_args(request, headerfile, bodyfile, timeout_ms, insecure)
   table.insert(args, request.url)
   return args
 end
+
+M._build_args = build_args
 
 --- Run an HTTP request asynchronously. Cancels any request already in
 --- flight first.
